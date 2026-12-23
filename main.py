@@ -6,6 +6,9 @@ buf = bytearray(W * H * 4)
 def px(x, y, c, a=255):
     if 0 <= x < W and 0 <= y < H:
         i = (y * W + x) * 4
+        # pad 3-tuple to 4-tuple with alpha 255
+        if len(c) == 3:
+            c = (c[0], c[1], c[2], 255)
         if a == 255:
             buf[i:i+4] = c
         else:
@@ -182,6 +185,8 @@ def draw():
         xx = 50 + i*48
         circ(xx, 40, 8, (255,255,180,230))
         circ(xx, 40, 5, (255,255,100,255))
+        # twinkle highlight
+        circ(xx-2, 37, 2, (255,255,255,200))
         line(xx, 48, xx+24, 48, (60,40,20), 2)
     # wreath
     for a in range(0,360,15):
@@ -194,6 +199,14 @@ def draw():
     circ(200, 120, 35, (20,20,20))
     line(200,120, 200+int(25*math.sin(math.radians(60))), 120-int(25*math.cos(math.radians(60))), (255,255,255), 2)
     line(200,120, 200+int(30*math.sin(math.radians(0))), 120-int(30*math.cos(math.radians(0))), (255,255,255), 3)
+    # window star twinkles
+    random.seed(456)
+    for _ in range(15):
+        sx = wx + random.randint(10, 160)
+        sy = wy + random.randint(10, 150)
+        ss = random.randint(1, 2)
+        sa = random.randint(150, 255)
+        circ(sx, sy, ss, (255,255,200,sa))
     # right brick oven
     ox, oy = 700, 500
     rect(ox, oy, 280, 300, (140,60,40))
@@ -224,8 +237,8 @@ def draw():
     rect(cx, cy, 720, 10, (100,65,40))
     # flour dust
     random.seed(42)
-    for _ in range(200):
-        px(cx+random.randint(0,720), cy+random.randint(0,80), (255,255,255,100))
+    for _ in range(350):
+        px(cx+random.randint(0,720), cy+random.randint(0,80), (255,255,255, random.randint(60, 180)))
     # paw prints
     for px0 in [cx+100, cx+250, cx+400, cx+550]:
         circ(px0, cy+50, 12, (80,50,30))
@@ -257,7 +270,198 @@ def draw():
     # strings
     line(sign_x, sign_y, sign_x-30, sign_y-50, (100,70,40), 3)
     line(sign_x+280, sign_y-20, sign_x+310, sign_y-70, (100,70,40), 3)
+    # falling snow sparkles
+    random.seed(123)
+    for _ in range(120):
+        sx = random.randint(0, W)
+        sy = random.randint(0, H//2)
+        ss = random.randint(1, 3)
+        sa = random.randint(100, 255)
+        circ(sx, sy, ss, (255,255,255,sa))
+    # enhanced oven glow rays
+    for r in range(5):
+        angle = math.radians(-90 + r * 30)
+        l = 60 + r * 10
+        line(ox+140, oy+80,
+             ox+140 + int(l * math.cos(angle)),
+             oy+80 + int(l * math.sin(angle)),
+             (255, 100, 20, 80 - r * 12), 2)
+    # tiny ember sparkles near oven
+    random.seed(999)
+    for _ in range(30):
+        ex = ox + 140 + random.randint(-70, 70)
+        ey = oy + 80 + random.randint(-50, 50)
+        circ(ex, ey, 1, (255, 200, 80, random.randint(120, 255)))
+    # draw the hero cat
+    draw_cat()
 
+def draw_cat():
+    # ===== TAIL =====
+    # Thick orange striped curve from (600,700) curling to (700,560)
+    # Multiple segments with darker orange stripes
+    tail_segments = [
+        (600, 700, 25),
+        (615, 685, 24),
+        (630, 670, 23),
+        (645, 655, 22),
+        (660, 640, 21),
+        (675, 620, 20),
+        (688, 595, 19),
+        (700, 560, 18),
+    ]
+    for i, (tx, ty, tr) in enumerate(tail_segments):
+        circ(tx, ty, tr, (220, 140, 40))  # base orange
+        if i % 2 == 0:
+            circ(tx, ty, tr - 4, (180, 100, 20))  # darker stripe
+    # Connect segments with lines for smooth curve
+    for i in range(len(tail_segments) - 1):
+        x1, y1, r1 = tail_segments[i]
+        x2, y2, r2 = tail_segments[i + 1]
+        line(x1, y1, x2, y2, (220, 140, 40), max(r1, r2) // 2)
+        if i % 2 == 0:
+            line(x1, y1, x2, y2, (180, 100, 20), max(r1, r2) // 3)
+
+    # ===== BODY =====
+    # Big orange ellipse center (470,640) rx=150 ry=170
+    ellipse(470, 640, 150, 170, (220, 140, 40))
+    # Belly cream ellipse (470,680) rx=95 ry=120
+    ellipse(470, 680, 95, 120, (255, 245, 220))
+    
+    # ===== RED APRON =====
+    # Poly/rect over belly from y=560 to 780 width 190
+    apron_color = (180, 30, 30)
+    # Main apron body
+    poly([
+        (375, 560), (565, 560),
+        (565, 780), (375, 780)
+    ], apron_color)
+    # White pocket rect
+    rect(425, 620, 90, 70, (255, 255, 255))
+    rect(430, 625, 80, 60, (240, 240, 240))
+    # Apron straps lines to neck
+    line(400, 560, 400, 480, apron_color, 4)
+    line(540, 560, 540, 480, apron_color, 4)
+    # Strap connectors at neck
+    line(400, 480, 540, 480, apron_color, 3)
+
+    # ===== ARMS =====
+    # Left arm: thick orange line from (350,600) to (300,720) with paw circ at end
+    line(350, 600, 300, 720, (220, 140, 40), 20)
+    circ(300, 720, 28, (220, 140, 40))  # paw
+    # Rolling pin: horizontal tan rect x=210..390 y=730..758 with handles
+    rect(210, 730, 180, 28, (200, 160, 100))  # pin body
+    circ(205, 744, 16, (160, 120, 80))  # left handle
+    circ(395, 744, 16, (160, 120, 80))  # right handle
+    # Pale dough ellipse under it on counter
+    ellipse(300, 770, 80, 15, (255, 245, 220, 180))
+    
+    # Right arm raised: thick line (590,590) to (680,470)
+    line(590, 590, 680, 470, (220, 140, 40), 18)
+    # Paw circ r=34 at (690,455) with toe lines
+    circ(690, 455, 34, (220, 140, 40))
+    # Toe lines
+    line(675, 440, 665, 420, (180, 100, 20), 2)
+    line(690, 435, 690, 415, (180, 100, 20), 2)
+    line(705, 440, 715, 420, (180, 100, 20), 2)
+
+    # ===== HEAD/STARTLED FACE =====
+    # Head: orange circ center (470,420) r=135
+    circ(470, 420, 135, (220, 140, 40))
+    # Ears: two orange triangles poly at top left/right with pink inner triangles
+    # Left ear
+    poly([(360, 320), (330, 220), (400, 280)], (220, 140, 40))
+    poly([(355, 315), (335, 240), (385, 270)], (255, 180, 180))
+    # Right ear
+    poly([(580, 320), (610, 220), (540, 280)], (220, 140, 40))
+    poly([(585, 315), (605, 240), (555, 270)], (255, 180, 180))
+    # Forehead stripes: 3 short dark lines
+    line(430, 330, 410, 310, (180, 100, 20), 3)
+    line(470, 325, 470, 300, (180, 100, 20), 3)
+    line(510, 330, 530, 310, (180, 100, 20), 3)
+    # Cheek stripes
+    line(370, 400, 350, 390, (180, 100, 20), 2)
+    line(365, 420, 345, 415, (180, 100, 20), 2)
+    line(570, 400, 590, 390, (180, 100, 20), 2)
+    line(575, 420, 595, 415, (180, 100, 20), 2)
+    
+    # Face startled at viewer
+    # Two big white eye ellipses at (420,415) and (520,415) rx=30 ry=38
+    ellipse(420, 415, 30, 38, (255, 255, 255))
+    ellipse(520, 415, 30, 38, (255, 255, 255))
+    # Green iris circ r=17
+    circ(420, 415, 17, (50, 180, 80))
+    circ(520, 415, 17, (50, 180, 80))
+    # Black pupil r=8
+    circ(420, 415, 8, (0, 0, 0))
+    circ(520, 415, 8, (0, 0, 0))
+    # White highlight dot
+    circ(415, 410, 3, (255, 255, 255))
+    circ(515, 410, 3, (255, 255, 255))
+    # Raised brow lines above eyes angled
+    line(395, 385, 440, 375, (180, 100, 20), 3)
+    line(500, 375, 545, 385, (180, 100, 20), 3)
+    # Pink nose small triangle at (470,465)
+    poly([(470, 465), (462, 480), (478, 480)], (255, 150, 150))
+    # Open mouth dark ellipse (470,500) rx=16 ry=20 with pink tongue
+    ellipse(470, 500, 16, 20, (40, 20, 10))
+    ellipse(470, 505, 10, 12, (255, 130, 130))
+    # Whiskers: 3 white/dark lines each cheek
+    # Left whiskers
+    line(350, 450, 310, 440, (255, 255, 255), 2)
+    line(350, 465, 310, 470, (255, 255, 255), 2)
+    line(350, 480, 310, 500, (255, 255, 255), 2)
+    line(345, 450, 305, 435, (100, 60, 30), 1)
+    line(345, 465, 305, 475, (100, 60, 30), 1)
+    line(345, 480, 305, 495, (100, 60, 30), 1)
+    # Right whiskers
+    line(590, 450, 630, 440, (255, 255, 255), 2)
+    line(590, 465, 630, 470, (255, 255, 255), 2)
+    line(590, 480, 630, 500, (255, 255, 255), 2)
+    line(595, 450, 635, 435, (100, 60, 30), 1)
+    line(595, 465, 635, 475, (100, 60, 30), 1)
+    line(595, 480, 635, 495, (100, 60, 30), 1)
+    # Flour smudge: white translucent circ on left cheek
+    circ(380, 440, 18, (255, 255, 255, 180))
+    
+    # ===== CHEF HAT TILTED =====
+    # White ellipse band over top of head rotated effect via offset ellipses
+    # Band rect/ellipse center (455,300) rx=110 ry=34
+    ellipse(455, 300, 110, 34, (255, 255, 255))
+    ellipse(455, 300, 100, 28, (240, 240, 240))
+    # Three big white circ puffs
+    circ(380, 265, 55, (255, 255, 255))
+    circ(460, 240, 68, (255, 255, 255))
+    circ(540, 268, 55, (255, 255, 255))
+    # Light grey shading arcs (using smaller circles for shading effect)
+    circ(390, 255, 25, (220, 220, 220))
+    circ(470, 230, 30, (220, 220, 220))
+    circ(550, 258, 25, (220, 220, 220))
+    
+    # ===== FEET/PAWS AT BOTTOM =====
+    # Feet/paws at bottom if visible
+    ellipse(400, 790, 40, 20, (220, 140, 40))
+    ellipse(540, 790, 40, 20, (220, 140, 40))
+    # Paw toes
+    for tx in [385, 400, 415]:
+        circ(tx, 785, 8, (180, 100, 20))
+    for tx in [525, 540, 555]:
+        circ(tx, 785, 8, (180, 100, 20))
+    # Flour paw prints near counter
+    for px0 in [370, 420, 520, 570]:
+        circ(px0, 760, 10, (255, 255, 255, 150))
+        for t in range(3):
+            circ(px0+12+t*7, 755, 5, (255, 255, 255, 120))
+    # Extra flour dust on cat's back and apron
+    random.seed(777)
+    for _ in range(40):
+        fx = random.randint(350, 590)
+        fy = random.randint(500, 750)
+        px(fx, fy, (255, 255, 255, random.randint(80, 180)))
+    # Flour on rolling pin
+    for _ in range(15):
+        fx = random.randint(215, 385)
+        fy = random.randint(732, 755)
+        px(fx, fy, (255, 255, 255, random.randint(100, 200)))
 
 def main():
     draw()
